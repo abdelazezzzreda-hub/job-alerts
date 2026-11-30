@@ -134,8 +134,10 @@ if ($DryRun) {
 $token = $env:TELEGRAM_TOKEN; $chat = $env:TELEGRAM_CHAT_ID
 if (-not $token -or -not $chat) { throw 'TELEGRAM_TOKEN / TELEGRAM_CHAT_ID are not set.' }
 
-function Send-Telegram([string]$html) {
+function Send-Telegram([string]$html, [string]$buttonText = '', [string]$buttonUrl = '') {
     $body = @{ chat_id = $chat; text = $html; parse_mode = 'HTML'; disable_web_page_preview = 'true' }
+    # a big button under the message that opens the job page directly
+    if ($buttonUrl) { $body.reply_markup = (@{ inline_keyboard = @(, @(@{ text = $buttonText; url = $buttonUrl })) } | ConvertTo-Json -Depth 5 -Compress) }
     for ($try = 1; $try -le 3; $try++) {
         try { Invoke-RestMethod -Method Post -Uri "https://api.telegram.org/bot$token/sendMessage" -Body $body -TimeoutSec 30 | Out-Null; return $true }
         catch { Start-Sleep -Seconds (3 * $try) }
@@ -153,12 +155,13 @@ if ($firstRun) {
     $sent = 0
     foreach ($j in $new) {
         if ($sent -ge $cfg.max_messages_per_run) { break }    # the rest come on the next run
-        $msg = "$($j.Category.icon) <b>$(E $j.Title)</b>"
+        # the job title itself is the link, and the button opens the same page
+        $msg = "$($j.Category.icon) <b><a href=""$(E $j.Link)"">$(E $j.Title)</a></b>"
         if ($j.Company) { $msg += "`n🏢 $(E $j.Company)" }
         if ($j.Location) { $msg += "`n📍 $(E $j.Location)" }
         $msg += "`n🔎 $(E $j.Source)  •  $(E $j.Category.name)"
-        $msg += "`n<a href=""$(E $j.Link)"">Open</a>"
-        if (Send-Telegram $msg) { $seen[$j.Id] = $now; $sent++ }
+        $site = $j.Source -replace ' post$', ''
+        if (Send-Telegram $msg "👉 Open on $site" $j.Link) { $seen[$j.Id] = $now; $sent++ }
         Start-Sleep -Milliseconds 1100
     }
     Write-Host "sent $sent"
