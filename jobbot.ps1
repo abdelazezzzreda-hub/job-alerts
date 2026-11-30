@@ -46,17 +46,17 @@ function Get-Category([string]$text) {
     return $null
 }
 
-function Add-Job($id, $title, $company, $location, $link, $source, $extra) {
+function Add-Job($id, $title, $company, $location, $link, $source, $extra, $region = '') {
     $cat = Get-Category ("$title $extra")
     if ($null -eq $cat) { return }          # not one of the three job types
     if ($found | Where-Object { $_.Id -eq $id }) { return }
-    [void]$found.Add([pscustomobject]@{ Id = $id; Title = $title; Company = $company; Location = $location; Link = $link; Source = $source; Category = $cat })
+    [void]$found.Add([pscustomobject]@{ Id = $id; Title = $title; Company = $company; Location = $location; Link = $link; Source = $source; Category = $cat; Region = $region })
 }
 
 # ---------------------------------------------------------------- LinkedIn Jobs (public search, last 24 hours)
 foreach ($kw in $cfg.linkedin_keywords) {
     foreach ($c in $cfg.countries) {
-        $url = 'https://www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search?keywords=' + [uri]::EscapeDataString($kw) + '&location=' + [uri]::EscapeDataString($c.linkedin) + '&f_TPR=r86400&start=0'
+        $url = 'https://www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search?keywords=' + [uri]::EscapeDataString($kw) + '&location=' + [uri]::EscapeDataString($c.linkedin) + '&f_TPR=r86400&sortBy=DD&start=0'
         $html = Get-Page $url
         Start-Sleep -Milliseconds 1500
         if (-not $html) { continue }
@@ -65,7 +65,7 @@ foreach ($kw in $cfg.linkedin_keywords) {
             $title = Clean ([regex]::Match($card, '(?s)base-search-card__title">(.*?)</h3>').Groups[1].Value)
             $company = Clean ([regex]::Match($card, '(?s)base-search-card__subtitle">(.*?)</h4>').Groups[1].Value)
             $loc = Clean ([regex]::Match($card, '(?s)job-search-card__location">(.*?)</span>').Groups[1].Value)
-            Add-Job ('li-' + $m.Groups[1].Value) $title $company $loc ('https://www.linkedin.com/jobs/view/' + $m.Groups[1].Value) 'LinkedIn' ''
+            Add-Job ('li-' + $m.Groups[1].Value) $title $company $loc ('https://www.linkedin.com/jobs/view/' + $m.Groups[1].Value) 'LinkedIn' '' $c.name
         }
     }
 }
@@ -75,6 +75,7 @@ foreach ($kw in $cfg.linkedin_keywords) {
 $before = $found.Count
 foreach ($slug in $cfg.bayt_searches) {
     foreach ($c in $cfg.countries) {
+        if (-not $c.bayt) { continue }         # Bayt covers the Middle East only
         $html = Get-Page ("https://www.bayt.com/en/$($c.bayt)/jobs/$slug-jobs/")
         Start-Sleep -Milliseconds 1200
         if (-not $html) { continue }
@@ -84,7 +85,7 @@ foreach ($slug in $cfg.bayt_searches) {
             $company = Clean ([regex]::Match($card, '(?s)job-company-location-wrapper">\s*<div>(.*?)</div>').Groups[1].Value)
             $loc = Clean ([regex]::Match($card, '(?s)jb-label-location[^>]*>(.*?)</dt>').Groups[1].Value)
             $loc = $loc -replace '\s+,', ','
-            Add-Job ('bayt-' + $m.Groups[1].Value) (Clean $a.Groups[2].Value) $company $loc ('https://www.bayt.com' + $a.Groups[1].Value) 'Bayt' ''
+            Add-Job ('bayt-' + $m.Groups[1].Value) (Clean $a.Groups[2].Value) $company $loc ('https://www.bayt.com' + $a.Groups[1].Value) 'Bayt' '' $c.name
         }
     }
 }
@@ -122,6 +123,19 @@ if (Test-Path $seenPath) {
     if ($raw -and $raw.Trim().Length -gt 2) { ($raw | ConvertFrom-Json).PSObject.Properties | ForEach-Object { $seen[$_.Name] = $_.Value } }
 }
 $firstRun = $seen.Count -eq 0
+$today = (Get-Date).ToUniversalTime().ToString('yyyy-MM-dd')
+# a region added to config.json starts quietly: the jobs already online there are remembered, not sent
+$quiet = @{}
+if (-not $firstRun) {
+    foreach ($c in $cfg.countries) {
+        if (-not $seen.ContainsKey('region:' + $c.name)) {
+            $quiet[$c.name] = $true
+            foreach ($j in ($found | Where-Object { $_.Region -eq $c.name })) { $seen[$j.Id] = $today }
+            Write-Host "new region $($c.name): started quietly"
+        }
+    }
+}
+foreach ($c in $cfg.countries) { $seen['region:' + $c.name] = $today }
 $new = @($found | Where-Object { -not $seen.ContainsKey($_.Id) })
 $log | ForEach-Object { Write-Host $_ }
 Write-Host "found $($found.Count), new $($new.Count)"
@@ -150,7 +164,7 @@ $now = (Get-Date).ToUniversalTime().ToString('yyyy-MM-dd')
 if ($firstRun) {
     # first run: remember everything that is already online and say hello, so the chat is not flooded
     foreach ($j in $found) { $seen[$j.Id] = $now }
-    [void](Send-Telegram ("✅ <b>Job alerts are on</b>`nWatching LinkedIn, Bayt" + $(if ($gKey) { ', Wuzzuf, Indeed and LinkedIn hiring posts' } else { '' }) + " for QS, Technical Office and BIM jobs in Egypt, UAE, KSA and Jordan.`nAlready online now: $($found.Count) jobs. From now on you get each new one here."))
+    [void](Send-Telegram ("✅ <b>Job alerts are on</b>`nWatching LinkedIn, Bayt" + $(if ($gKey) { ', Wuzzuf, Indeed and LinkedIn hiring posts' } else { '' }) + " for QS, Technical Office and BIM jobs in " + (($cfg.countries | ForEach-Object { $_.name }) -join ', ') + ".`nAlready online now: $($found.Count) jobs. From now on you get each new one here."))
 } else {
     $sent = 0
     foreach ($j in $new) {
