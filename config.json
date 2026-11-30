@@ -1,0 +1,30 @@
+{
+  "countries": [
+    { "name": "Egypt",  "linkedin": "Egypt",                "bayt": "egypt",        "words": "Egypt OR Cairo OR مصر" },
+    { "name": "UAE",    "linkedin": "United Arab Emirates", "bayt": "uae",          "words": "UAE OR Dubai OR \"Abu Dhabi\" OR Sharjah OR الإمارات" },
+    { "name": "KSA",    "linkedin": "Saudi Arabia",         "bayt": "saudi-arabia", "words": "Saudi OR KSA OR Riyadh OR Jeddah OR السعودية" },
+    { "name": "Jordan", "linkedin": "Jordan",               "bayt": "jordan",       "words": "Jordan OR Amman OR الأردن" }
+  ],
+
+  "linkedin_keywords": [ "quantity surveyor", "QS engineer", "technical office engineer", "BIM engineer", "BIM modeler" ],
+  "bayt_searches":     [ "quantity-surveyor", "technical-office-engineer", "bim-engineer", "bim-modeler" ],
+
+  "google_queries": [
+    "site:wuzzuf.net/jobs \"quantity surveyor\" OR \"QS engineer\"",
+    "site:wuzzuf.net/jobs \"technical office\"",
+    "site:wuzzuf.net/jobs BIM",
+    "site:indeed.com \"quantity surveyor\" OR \"QS engineer\" ({words})",
+    "site:indeed.com (\"technical office engineer\" OR \"BIM engineer\" OR \"BIM modeler\") ({words})",
+    "site:linkedin.com/posts hiring (\"quantity surveyor\" OR \"QS engineer\")",
+    "site:linkedin.com/posts hiring (\"technical office engineer\" OR \"BIM engineer\" OR \"BIM modeler\")",
+    "site:linkedin.com/posts (\"مطلوب مهندس حصر\" OR \"مطلوب مهندس مكتب فني\" OR \"مطلوب مهندس BIM\")"
+  ],
+
+  "categories": [
+    { "name": "Quantity Surveyor / QS",   "icon": "📐", "pattern": "quantity\\s*survey|\\bQS\\b|حصر|كميات|cost\\s*(engineer|estimator|control)|estimat" },
+    { "name": "Technical Office",          "icon": "🏗️", "pattern": "technical\\s*office|مكتب\\s*فني|shop\\s*drawing", "exclude": "mechanical|electrical|\\bMEP\\b|\\bELV\\b|plumbing|HVAC|architect|ميكانيك|كهرباء" },
+    { "name": "BIM",                       "icon": "🧊", "pattern": "\\bBIM\\b|revit|بيم" }
+  ],
+
+  "max_messages_per_run": 25
+}
