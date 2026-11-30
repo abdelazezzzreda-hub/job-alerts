@@ -3,7 +3,10 @@
     { "name": "Egypt",  "linkedin": "Egypt",                "bayt": "egypt",        "words": "Egypt OR Cairo OR مصر" },
     { "name": "UAE",    "linkedin": "United Arab Emirates", "bayt": "uae",          "words": "UAE OR Dubai OR \"Abu Dhabi\" OR Sharjah OR الإمارات" },
     { "name": "KSA",    "linkedin": "Saudi Arabia",         "bayt": "saudi-arabia", "words": "Saudi OR KSA OR Riyadh OR Jeddah OR السعودية" },
-    { "name": "Jordan", "linkedin": "Jordan",               "bayt": "jordan",       "words": "Jordan OR Amman OR الأردن" }
+    { "name": "Jordan", "linkedin": "Jordan",               "bayt": "jordan",       "words": "Jordan OR Amman OR الأردن" },
+    { "name": "Europe", "linkedin": "Europe",               "bayt": "",             "words": "Europe OR UK OR London OR Germany OR Ireland" },
+    { "name": "USA",    "linkedin": "United States",        "bayt": "",             "words": "USA OR \"United States\"" },
+    { "name": "Canada", "linkedin": "Canada",               "bayt": "",             "words": "Canada OR Toronto OR Vancouver" }
   ],
 
   "linkedin_keywords": [ "quantity surveyor", "QS engineer", "technical office engineer", "BIM engineer", "BIM modeler" ],
